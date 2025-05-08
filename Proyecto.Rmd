@@ -1,0 +1,296 @@
+---
+title: "Reporte"
+output: html_document
+date: "2025-04-29"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# PASO 1: Análisis Exploratorio
+
+# Cargar librerías necesarias
+```{r}
+library(tidyverse)  # Para manipulación y gráficos
+library(readr)      # Para leer archivos csv
+library(ggplot2)    # Para gráficos
+library(summarytools) # Para un resumen más detallado
+```
+
+
+# 2 Leer el archivo CSV
+
+```{r}
+df_wines <- read.csv("C:/Users/Usuario/Desktop/Proyecto/Proyecto/df_wines.csv", sep = ",", header = TRUE)
+```
+
+# 4 Ver las primeras filas
+
+```{r}
+head(df_wines)
+```
+
+# 5 Ver estructura del dataset
+````{r}
+str(df_wines)
+````
+
+````{r}
+library(ggplot2) 
+````
+
+```{r}
+df_wines <- read.csv("C:/Users/Usuario/Desktop/Proyecto/Proyecto/df_wines.csv", sep = ",", header = TRUE)
+```
+
+# 7 Verificar si hay valores faltantes
+```{r}
+colSums(is.na(df_wines))
+```
+
+# 8 Gráfico de precios
+```{r}
+ggplot(df_wines, aes(x = Price)) +
+  geom_histogram(bins = 50, fill = "steelblue", color = "black") +
+  labs(title = "Distribución de precios de vinos", x = "Precio", y = "Frecuencia")
+```
+
+# 9 Gráfico de ratings
+```{r}
+ggplot(df_wines, aes(x = Rating)) +
+  geom_histogram(bins = 30, fill = "darkgreen", color = "black") +
+  labs(title = "Distribución de calificaciones de usuarios", x = "Calificación", y = "Frecuencia")
+```
+
+
+
+# 1.1 Histograma para mostrar la distribución del precio de los vinos
+
+```{r}
+ggplot(df_wines, aes(x = Price)) + 
+  geom_histogram(binwidth = 5, fill = "blue", color = "black", alpha = 0.7) + 
+  labs(title = "Distribución del Precio de Vinos", x = "Precio", y = "Frecuencia")
+
+```
+
+# 2.1 Distribución de precios por tipo de vino
+```{r}
+ggplot(df_wines, aes(x = wine_type, y = Price)) + 
+  geom_boxplot(fill = "lightblue", color = "black") + 
+  labs(title = "Distribución de Precio por Tipo de Vino", x = "Tipo de Vino", y = "Precio")
+```
+
+# 3.1 Evolución del precio a lo largo del tiempo (por año)
+```{r}
+ggplot(df_wines, aes(x = Year1, y = Price)) + 
+  geom_line(group = 1, color = "red") + 
+  labs(title = "Precio a lo largo del Tiempo", x = "Año", y = "Precio")
+```
+
+# 4.1 Distribución de tipos de vino por país
+```{r}
+ggplot(df_wines, aes(x = Country, fill = wine_type)) + 
+  geom_bar() + 
+  labs(title = "Distribución de Tipos de Vino por País", x = "País", y = "Frecuencia")
+```
+
+# 5.1 Cantidad de valoraciones
+```{r}
+ggplot(df_wines, aes(x = Rating, y = Price, size = NumberOfRatings)) + 
+  geom_point() + 
+  labs(title = "Relación entre Rating, Precio y Número de Valoraciones", x = "Rating", y = "Precio")
+```
+
+
+# 2.1 Cargar librerías necesarias
+```{r}
+library(tidyverse)
+df_wines <- read.csv("C:/Users/Usuario/Desktop/Proyecto/Proyecto/df_wines.csv", sep = ",", header = TRUE)
+```
+
+#2.2 Verificamos qué variables deben ser factores
+```{r}
+df_wines$Country <- as.factor(df_wines$Country)
+df_wines$Region <- as.factor(df_wines$Region)
+df_wines$Winery <- as.factor(df_wines$Winery)
+df_wines$wine_type <- as.factor(df_wines$wine_type)
+```
+
+
+# 2.3 Limpieza de valores NA en variables importantes
+```{r}
+df_wines_clean <- df_wines %>% drop_na(Price, Rating, `NumberOfRatings`, Year1)
+
+```
+
+
+# 2.4 Dividir datos en train (80%) y test (20%)
+```{r}
+set.seed(123)  
+n <- nrow(df_wines_clean)
+train_indices <- sample(seq_len(n), size = 0.8 * n)
+train_data <- df_wines_clean[train_indices, ]
+test_data <- df_wines_clean[-train_indices, ]
+```
+
+
+# 2.5 Entrenar un modelo de regresión lineal
+```{r}
+modelo_lineal <- lm(Price ~ Rating + `NumberOfRatings` + Year1 + Country + Region + Winery + wine_type, data = train_data)
+
+```
+
+# 3.1 install.packages("caret")
+```{r}
+library(caret)
+df_wines <- read.csv("C:/Users/Usuario/Desktop/Proyecto/Proyecto/df_wines.csv", sep = ",", header = TRUE)
+```
+
+
+# 3.2 Transformación de variables categoricas a factores
+```{r}
+df_wines$Country <- factor(df_wines$Country)
+df_wines$Region <- factor(df_wines$Region)
+df_wines$Winery <- factor(df_wines$Winery)
+df_wines$wine_type <- factor(df_wines$wine_type)
+```
+
+
+# 3.3 Crear variables dummy para las variables categóricas (sin la columna Price)
+# Añadir la columna Price al dataframe de variables dummy
+# Convierte a dataframe
+# Cambia 'train_data' por 'df_wines'
+
+```{r}
+dummy_vars <- dummyVars(Price ~ Country + Region + Winery + wine_type, data = df_wines)
+
+train_data_dummy <- predict(dummy_vars, newdata = df_wines)  
+train_data_dummy <- data.frame(train_data_dummy)  
+train_data_dummy$Price <- df_wines$Price  
+```
+
+
+# 3.4 Entrenar el modelo con las variables dummy
+```{r}
+modelo_lineal <- lm(Price ~ ., data = train_data_dummy)
+
+```
+
+
+# 3.5 Para el conjunto de prueba, aplicar las mismas transformaciones
+```{r}
+test_data_dummy <- predict(dummy_vars, newdata = test_data)
+test_data_dummy <- data.frame(test_data_dummy)
+```
+
+# 3.6 Comprobación de que la columna 'Price' esté también en el conjunto de prueba transformado
+```{r}
+test_data_dummy$Price <- test_data$Price
+
+```
+
+# 3.7 Predicciones
+```{r}
+predicciones <- predict(modelo_lineal, newdata = test_data_dummy)
+
+```
+
+# 3.8 Comparar las predicciones con los valores reales
+```{r}
+comparacion <- data.frame(ValorReal = test_data$Price, Prediccion = predicciones)
+
+```
+
+# 3.9 Ver las primeras filas de la comparación
+```{r}
+head(comparacion)
+
+```
+
+# 4.2 Modelo lineal
+```{r}
+plot(modelo_lineal$residuals)
+
+```
+
+# 4.3 una comparativa de predidciones
+```{r}
+predicciones <- predict(modelo_lineal, newdata = train_data_dummy)
+
+```
+
+# 4.4 Encabezados
+```{r}
+head(predicciones)
+
+```
+
+# 4.5 Comparar las predicciones con los valores reales
+```{r}
+comparacion <- data.frame(Real = df_wines$Price, Prediccion = predicciones)
+
+```
+
+# 4.6 Encabezados de la comparación
+```{r}
+head(comparacion)
+
+```
+
+# 4.7 Graficar predicciones vs valores reales
+```{r}
+ggplot(data = data.frame(Real = df_wines$Price, Prediccion = predicciones), aes(x = Real, y = Prediccion)) +
+  geom_point() +
+  geom_abline(slope = 1, intercept = 0, color = "red") +  # Línea de referencia (donde Real = Predicción)
+  labs(title = "Predicciones vs Valores Reales", x = "Precio Real", y = "Precio Predicho")
+```
+
+# 4.8 Guardar el modelo en un archivo
+```{r}
+saveRDS(modelo_lineal, "modelo_lineal.rds")
+
+```
+
+# 5.1 Modelo lineal
+```{r}
+modelo_anova_emmeans <- lm(Price ~ wine_type, data = df_wines)
+
+```
+
+# 5.2 Anova
+```{r}
+library(emmeans)
+anova(modelo_anova_emmeans)
+
+```
+
+# 5.3 Tukey con emmeans
+```{r}
+tukey_emmeans <- emmeans(modelo_anova_emmeans, pairwise ~ wine_type, adjust = "tukey")
+
+```
+
+
+# 5.4 Resultados
+```{r}
+tukey_emmeans$contrasts
+plot(tukey_emmeans$emmeans, comparisons = TRUE)
+```
+
+
+# --- 5.5 GRAFICO adicional: Boxplot de Price por wine_type ---
+```{r}
+ggplot(df_wines, aes(x = wine_type, y = Price, fill = wine_type)) +
+  geom_boxplot() +
+  labs(title = "Distribución del precio según tipo de vino",
+       x = "Tipo de vino", 
+       y = "Precio") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+
+
+
+
